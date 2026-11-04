@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search, CalendarX2, Download, SlidersHorizontal, X } from 'lucide-react';
-import { useExpos, EXPO_NICHES, EXPO_INDUSTRIES, EVENT_STATUSES, bestFootfall } from '../state/expos';
+import { useExpos, EXPO_SECTORS, EVENT_STATUSES, bestFootfall, sectorScore } from '../state/expos';
 import { useStore } from '../state/store';
 import { monthLabel, compact } from '../lib/format';
 import EventRow from '../components/EventRow';
@@ -20,16 +20,17 @@ const QUICK = [
   ['10 days', 10], ['1 month', 30], ['3 months', 91], ['4 months', 122], ['6 months', 183],
 ];
 const UAE_DEFAULT_CITY = 'Dubai';
+const PARTNER = 'Partner acquisition';
 const today = () => new Date().toISOString().slice(0, 10);
 const plusDays = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 const uniq = (a) => [...new Set(a.filter(Boolean))].sort((x, y) => x.localeCompare(y));
 
 function toCsv(rows) {
-  const cols = ['name', 'start', 'end', 'city', 'country', 'venue', 'footfall', 'footfall_source', 'exhibitors', 'audience', 'niches', 'organiser', 'organiser_phone', 'website', 'team_status'];
+  const cols = ['name', 'start', 'end', 'city', 'country', 'venue', 'footfall', 'footfall_source', 'exhibitors', 'audience', 'sectors', 'organiser', 'organiser_phone', 'website', 'team_status'];
   const esc = (s) => `"${String(s ?? '').replace(/"/g, '""')}"`;
   return [cols.join(','), ...rows.map((e) =>
     [e.name, e.start_date, e.end_date, e.city, e.country, e.venue_name, bestFootfall(e), e.team_footfall != null ? 'Our team' : e.footfall_source,
-      e.exhibitors, e.audience, (e.niches || []).join(' / '), e.organiser, e.organiser_phone, e.website, e.team_status].map(esc).join(','))].join('\n');
+      e.exhibitors, e.audience, (e.sectors || []).join(' / '), e.organiser, e.organiser_phone, e.website, e.team_status].map(esc).join(','))].join('\n');
 }
 
 export default function ExpoEvents() {
@@ -48,7 +49,8 @@ export default function ExpoEvents() {
     city: params.get('city') || '',
     venue: params.get('venue') || '',
     month: params.get('month') || '',
-    industries: params.getAll('ind'),
+    sectors: params.getAll('sector'),
+    // only "Partner acquisition" is offered now; older niche links still filter
     niches: params.getAll('niche'),
     minFoot: params.has('ff') ? Number(params.get('ff')) : 10000,
     unknown: params.get('unk') !== '0',
@@ -103,7 +105,7 @@ export default function ExpoEvents() {
     return [...c.entries()].sort(([a], [b]) => a.localeCompare(b));
   }, [inWindow]);
 
-  // Everything except industry and niche, so those lists can show live counts.
+  // Everything except the partner and sector choices.
   const base = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return inWindow.filter((e) => {
@@ -120,34 +122,32 @@ export default function ExpoEvents() {
       const ff = bestFootfall(e);
       if (ff == null ? !f.unknown : ff < f.minFoot) return false;
       if (needle) {
-        const hay = `${e.name} ${e.description || ''} ${e.venue_name || ''} ${e.city} ${e.organiser || ''} ${(e.industries || []).join(' ')}`.toLowerCase();
+        const hay = `${e.name} ${e.description || ''} ${e.venue_name || ''} ${e.city} ${e.organiser || ''} ${(e.industries || []).join(' ')} ${(e.sectors || []).join(' ')}`.toLowerCase();
         if (!hay.includes(needle)) return false;
       }
       return true;
     });
   }, [inWindow, q, f.month, f.city, f.venue, f.audience, f.status, f.minFoot, f.unknown]);
 
-  const inIndustry = (e) => !f.industries.length || f.industries.some((i) => e.sectors?.includes(i));
   const inNiche = (e) => !f.niches.length || f.niches.some((n) => e.niches?.includes(n));
-  const beforeNiche = useMemo(() => base.filter(inIndustry), [base, f.industries.join('|')]); // eslint-disable-line
-  const industryCount = useMemo(() => {
+  const inSector = (e) => !f.sectors.length || f.sectors.some((x) => e.sectors?.includes(x));
+  // Everything except the sector choice, so the sector list can show live counts.
+  const beforeSector = useMemo(() => base.filter(inNiche), [base, f.niches.join('|')]); // eslint-disable-line
+  const sectorCount = useMemo(() => {
     const c = {};
-    for (const e of base) if (inNiche(e)) for (const i of e.sectors || []) c[i] = (c[i] || 0) + 1;
+    for (const e of beforeSector) for (const x of e.sectors || []) c[x] = (c[x] || 0) + 1;
     return c;
-  }, [base, f.niches.join('|')]); // eslint-disable-line
+  }, [beforeSector]);
 
   const filtered = useMemo(() => {
-    let out = f.niches.length ? beforeNiche.filter(inNiche) : beforeNiche;
+    let out = f.sectors.length ? beforeSector.filter(inSector) : beforeSector;
     if (f.sort === 'footfall') out = [...out].sort((a, b) => (bestFootfall(b) ?? -1) - (bestFootfall(a) ?? -1));
+    // our biggest customer segments first, then the bigger crowd, then the sooner date
+    else if (f.sort === 'fit') out = [...out].sort((a, b) => sectorScore(b, f.sectors) - sectorScore(a, f.sectors) || (bestFootfall(b) ?? -1) - (bestFootfall(a) ?? -1) || (a.start_date || '').localeCompare(b.start_date || ''));
     else if (f.when === 'past') out = [...out].sort((a, b) => (b.start_date || '').localeCompare(a.start_date || ''));
     return out;
-  }, [beforeNiche, f.niches.join('|'), f.sort, f.when]); // eslint-disable-line
+  }, [beforeSector, f.sectors.join('|'), f.sort, f.when]); // eslint-disable-line
 
-  const nicheCount = useMemo(() => {
-    const c = {};
-    for (const e of beforeNiche) for (const n of e.niches || []) c[n] = (c[n] || 0) + 1;
-    return c;
-  }, [beforeNiche]);
 
   const stats = useMemo(() => ({
     total: inWindow.length,
@@ -160,7 +160,7 @@ export default function ExpoEvents() {
 
   const shown = filtered.slice(0, limit);
   const groups = useMemo(() => {
-    if (f.sort === 'footfall') return [{ key: 'all', label: null, rows: shown }];
+    if (f.sort !== 'date') return [{ key: 'all', label: null, rows: shown }];
     const g = [];
     for (const e of shown) {
       const key = (e.start_date || '').slice(0, 7) || 'tba';
@@ -170,7 +170,7 @@ export default function ExpoEvents() {
     return g;
   }, [shown, f.sort]);
 
-  const activeCount = [f.month, f.city, f.venue, f.audience, f.status, params.has('ff'), params.has('unk'), params.has('when')].filter(Boolean).length + f.niches.length + f.industries.length;
+  const activeCount = [f.month, f.city, f.venue, f.audience, f.status, params.has('ff'), params.has('unk'), params.has('when')].filter(Boolean).length + f.niches.length + f.sectors.length;
   const filtersOn = activeCount > 0;
   const clearFilters = () => {
     setQ('');
@@ -204,7 +204,7 @@ export default function ExpoEvents() {
         </div>
         <div className="input-icon grow">
           <Search />
-          <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search events, organisers, industries" />
+          <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search events, organisers, sectors" />
         </div>
         <button className="btn btn-sm only-phone" onClick={() => setSheet(true)}>
           <SlidersHorizontal /> Filters{activeCount ? ` · ${activeCount}` : ''}
@@ -212,6 +212,7 @@ export default function ExpoEvents() {
         <select className="select ev-sort" value={f.sort} onChange={(e) => set('sort', e.target.value === 'date' ? '' : e.target.value)} aria-label="Sort">
           <option value="date">By date</option>
           <option value="footfall">Biggest footfall</option>
+          <option value="fit">Top sectors first</option>
         </select>
         <button className="btn btn-sm hide-phone" onClick={exportCsv} disabled={!filtered.length}><Download /> CSV</button>
       </div>
@@ -311,39 +312,27 @@ export default function ExpoEvents() {
 
           <div className="side-group">
             <p className="side-title">
-              Industry
-              {f.industries.length > 0 && <button onClick={() => set('ind', [])}>Clear</button>}
+              Sector
+              {f.sectors.length > 0 && <button onClick={() => set('sector', [])}>Clear</button>}
             </p>
-            <div className="ind-chips" role="group" aria-label="Industry">
-              {EXPO_INDUSTRIES.map(({ name }) => {
-                const on = f.industries.includes(name);
+            <div className="check-list sector-list">
+              {EXPO_SECTORS.map(({ name }) => {
+                const on = f.sectors.includes(name);
                 return (
-                  <button key={name} className={on ? 'on' : ''} aria-pressed={on} onClick={() => set('ind', on ? f.industries.filter((x) => x !== name) : [...f.industries, name])}>
+                  <label key={name}>
+                    <input type="checkbox" checked={on} onChange={() => set('sector', on ? f.sectors.filter((x) => x !== name) : [...f.sectors, name])} />
                     {name}
-                    <span className="count">{industryCount[name] || 0}</span>
-                  </button>
+                    <span className="count">{sectorCount[name] || 0}</span>
+                  </label>
                 );
               })}
             </div>
           </div>
 
           <div className="side-group">
-            <p className="side-title">
-              Niche
-              {f.niches.length > 0 && <button onClick={() => set('niche', [])}>Clear</button>}
-            </p>
-            <div className="check-list">
-              {EXPO_NICHES.map((n) => {
-                const on = f.niches.includes(n);
-                return (
-                  <label key={n}>
-                    <input type="checkbox" checked={on} onChange={() => set('niche', on ? f.niches.filter((x) => x !== n) : [...f.niches, n])} />
-                    {n}
-                    <span className="count">{nicheCount[n] || 0}</span>
-                  </label>
-                );
-              })}
-            </div>
+            <label className="toggle" style={{ paddingLeft: 6 }} title="Events where we can meet resellers, IT dealers, CAs and tax professionals">
+              <input type="checkbox" checked={f.niches.includes(PARTNER)} onChange={(e) => set('niche', e.target.checked ? [PARTNER] : [])} /> Partner acquisition events only
+            </label>
           </div>
 
           {filtersOn && (

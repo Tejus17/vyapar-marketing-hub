@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Save } from 'lucide-react';
-import { useExpos, EXPO_NICHES } from '../state/expos';
+import { useExpos, EXPO_SECTORS } from '../state/expos';
 import { useStore } from '../state/store';
 import { CITIES } from '../lib/constants';
 import ExposGate from '../components/ExposGate';
 
-const blank = { name: '', country: 'India', city: '', venue: '', start_date: '', end_date: '', website: '', footfall: '', audience: 'B2B', niches: [], organiser: '', description: '' };
+const blank = { name: '', country: 'India', city: '', venue: '', start_date: '', end_date: '', website: '', footfall: '', audience: 'B2B', sectors: [], organiser: '', description: '' };
 
 export default function ExpoAdd() {
   const { venues, addEvent, status } = useExpos();
@@ -53,7 +53,7 @@ export default function ExpoAdd() {
       longitude: venue?.longitude ?? city?.lng ?? null,
       start_date: f.start_date,
       end_date: f.end_date || f.start_date,
-      niches: f.niches,
+      industries: f.sectors,
       audience: f.audience || null,
       footfall: f.footfall ? Math.round(Number(f.footfall)) : null,
       footfall_source: f.footfall ? `Added by ${author.trim()}` : null,
@@ -126,11 +126,11 @@ export default function ExpoAdd() {
             </select>
           </div>
           <div className="field span-2">
-            <span className="label">Niches</span>
+            <span className="label">Sectors</span>
             <div className="chips">
-              {EXPO_NICHES.map((n) => {
-                const on = f.niches.includes(n);
-                return <button type="button" key={n} className={`chip ${on ? 'on' : ''}`} onClick={() => set('niches', on ? f.niches.filter((x) => x !== n) : [...f.niches, n])}>{n}</button>;
+              {EXPO_SECTORS.map(({ name, short }) => {
+                const on = f.sectors.includes(name);
+                return <button type="button" key={name} title={name} className={`chip ${on ? 'on' : ''}`} onClick={() => set('sectors', on ? f.sectors.filter((x) => x !== name) : [...f.sectors, name])}>{short}</button>;
               })}
             </div>
           </div>

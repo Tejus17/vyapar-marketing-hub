@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { X, CalendarDays, MapPin, ExternalLink, Globe, Phone, Send, Trash2, Hammer, Users, Building2, Info } from 'lucide-react';
-import { useExpos, EVENT_STATUSES, bestFootfall } from '../state/expos';
+import { useExpos, EVENT_STATUSES, bestFootfall, sectorShort } from '../state/expos';
 import { useStore } from '../state/store';
 import { useOpenVendor, useExpoDrawers } from '../state/drawer';
 import { dateRange, daysUntil, compact, timeAgo, telHref } from '../lib/format';
@@ -185,13 +185,14 @@ export default function EventDrawer({ id, onClose }) {
             </div>
           </div>
 
-          {(e.description || e.niches?.length || e.industries?.length) ? (
+          {(e.description || e.sectors?.length || e.industries?.length) ? (
             <div className="section">
               <p className="section-title">About</p>
               {e.description && <p style={{ margin: '0 0 10px' }}>{e.description}</p>}
-              {e.niches?.length > 0 && (
+              {(e.sectors?.length > 0 || e.niches?.includes('Partner acquisition')) && (
                 <div className="tags" style={{ marginBottom: 8 }}>
-                  {e.niches.map((n) => <span key={n} className="tag tag-red">{n}</span>)}
+                  {e.niches?.includes('Partner acquisition') && <span className="tag tag-blue">Partner acquisition</span>}
+                  {(e.sectors || []).map((n) => <span key={n} className="tag tag-red" title={n}>{sectorShort(n)}</span>)}
                 </div>
               )}
               {e.industries?.length > 0 && <p className="hint" style={{ margin: 0 }}>Listed under: {e.industries.join(', ')}</p>}

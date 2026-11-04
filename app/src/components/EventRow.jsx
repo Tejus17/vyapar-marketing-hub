@@ -1,6 +1,6 @@
 import { MapPin, Users, Building2 } from 'lucide-react';
 import { dateRange, dayBadge, daysUntil, compact } from '../lib/format';
-import { statusMeta, bestFootfall, EVENT_STATUSES, useExpos } from '../state/expos';
+import { statusMeta, bestFootfall, EVENT_STATUSES, useExpos, sectorShort } from '../state/expos';
 import { useExpoDrawers } from '../state/drawer';
 
 export function FootfallPill({ e, long = false }) {
@@ -64,10 +64,11 @@ export default function EventRow({ e }) {
           <span className="soft"> · {dateRange(e.start_date, e.end_date)}</span>
         </div>
         <div className="tags" style={{ marginTop: 7 }}>
-          {(e.niches || []).slice(0, 3).map((n) => (
-            <span key={n} className="tag">{n}</span>
+          {e.niches?.includes('Partner acquisition') && <span className="tag tag-blue">Partner acquisition</span>}
+          {(e.sectors || []).slice(0, 3).map((n) => (
+            <span key={n} className="tag" title={n}>{sectorShort(n)}</span>
           ))}
-          {e.niches?.length > 3 && <span className="tag">+{e.niches.length - 3}</span>}
+          {e.sectors?.length > 3 && <span className="tag" title={e.sectors.slice(3).join('\n')}>+{e.sectors.length - 3}</span>}
         </div>
       </div>
       <div className="erow-side">

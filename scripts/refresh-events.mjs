@@ -389,7 +389,8 @@ async function collectTradeIndia() {
       country: 'India',
       city: CITY_ALIAS[p.fair_city || f.city] || p.fair_city || f.city || null,
       state: p.fair_state || null,
-      venue_name: decode(p.fair_venue || f.venue || '') || null,
+      // the listing's venue is {venue_name: …}; the event page's is plain text
+      venue_name: decode(String(p.fair_venue || f.venue?.venue_name || (typeof f.venue === 'string' ? f.venue : '') || '')).trim() || null,
       start_date: p.s_date || null,
       end_date: p.e_date || p.s_date || null,
       industries: [...new Set([...(f.fair_categories || []).map((c) => c.category_name), ...(f.keyword || []).map((x) => x.trim())].filter(Boolean))],
@@ -690,7 +691,8 @@ for (const e of events) {
   if (again?.footfall) Object.assign(e, { footfall: again.footfall, footfall_text: prev.footfall_text, footfall_source: prev.footfall_source, footfall_source_url: prev.footfall_source_url });
   if (!e.exhibitors && prev?.exhibitors) e.exhibitors = prev.exhibitors;
   // a page that was blocked today: keep what we read last time instead of blanking it
-  for (const k of ['description', 'website', 'venue_name', 'venue_address', 'audience']) if (!e[k] && prev?.[k]) e[k] = prev[k];
+  if (/\[object Object\]/.test(e.venue_name || '')) e.venue_name = null;
+  for (const k of ['description', 'website', 'venue_name', 'venue_address', 'audience']) if (!e[k] && prev?.[k] && !/\[object Object\]/.test(prev[k])) e[k] = prev[k];
   if (!e.organisers?.length && prev?.organisers?.length) e.organisers = prev.organisers;
   const v = matchVenue(e);
   if (v) {
