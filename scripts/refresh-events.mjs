@@ -710,6 +710,13 @@ for (const e of events) {
 const TAGS_FILE = path.join(ROOT, 'data', 'manual-tags.json');
 const manualTags = fs.existsSync(TAGS_FILE) ? JSON.parse(fs.readFileSync(TAGS_FILE, 'utf8')) : {};
 for (const e of events) if (manualTags[e.dedupe_key]) e.niches = [...new Set([...(e.niches || []), ...manualTags[e.dedupe_key]])];
+// Corrections confirmed by the team (wrong dates on a listing site etc.) win over the sources.
+const FIX_FILE = path.join(ROOT, 'data', 'manual-overrides.json');
+const fixes = fs.existsSync(FIX_FILE) ? JSON.parse(fs.readFileSync(FIX_FILE, 'utf8')) : {};
+for (const e of events) {
+  const fix = fixes[e.dedupe_key];
+  if (fix) for (const [k, v] of Object.entries(fix)) if (!k.startsWith('_')) e[k] = v;
+}
 fs.writeFileSync(GEO_CACHE, JSON.stringify(geo));
 fs.writeFileSync(OUT, JSON.stringify(events, null, 1));
 const n = (f) => events.filter(f).length;
