@@ -310,7 +310,7 @@ export default function NearShop() {
 
         <div>
           <div className="near-map">
-            <MapContainer center={origin ? [origin.lat, origin.lng] : [22.6, 80.2]} zoom={origin ? 12 : 4.6} scrollWheelZoom style={{ height: '100%' }}>
+            <MapContainer center={origin ? [origin.lat, origin.lng] : [22.6, 80.2]} zoom={origin ? 12 : 4.6} scrollWheelZoom={false} style={{ height: '100%' }}>
               <EnglishMap />
               {origin && (
                 <>

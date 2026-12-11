@@ -32,6 +32,20 @@ export default function App() {
     setVenueId(null);
   }, [location.pathname, location.state]);
 
+  // A new page opens at the top, not at the last page's scroll position.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [location.pathname]);
+
+  // While a side panel is open, only the panel scrolls — the page behind it stays put.
+  const panelOpen = Boolean(vendorId || eventId || venueId);
+  useEffect(() => {
+    if (!panelOpen) return undefined;
+    const { overflow } = document.body.style;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = overflow; };
+  }, [panelOpen]);
+
   const expoDrawers = useMemo(() => ({ openEvent: setEventId, openVenue: setVenueId }), []);
   const inExpos = sectionFor(location.pathname) === 'expos';
 

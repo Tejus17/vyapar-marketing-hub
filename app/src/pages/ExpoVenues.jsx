@@ -51,7 +51,7 @@ export default function ExpoVenues() {
 
       <div className="grid venues-grid">
         <div className="near-map venues-map">
-          <MapContainer key={country} bounds={BOUNDS[country]} zoomSnap={0.25} scrollWheelZoom style={{ height: '100%' }}>
+          <MapContainer key={country} bounds={BOUNDS[country]} zoomSnap={0.25} scrollWheelZoom={false} style={{ height: '100%' }}>
             {country === 'India' ? <IndiaOnlyMap /> : <EnglishMap />}
             {list.filter((v) => v.latitude != null).map((v) => {
               const n = upcomingBy[v.id]?.length || 0;

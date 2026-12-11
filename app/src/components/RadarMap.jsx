@@ -69,7 +69,7 @@ export default function RadarMap({ events, country, city, onPickVenue, activeVen
   return (
     <div className="radar-wrap">
       <div className="radar">
-        <MapContainer bounds={bounds} zoomSnap={0.25} scrollWheelZoom style={{ height: "100%" }}>
+        <MapContainer bounds={bounds} zoomSnap={0.25} scrollWheelZoom={false} style={{ height: "100%" }}>
           {country === 'India' ? (
             <IndiaOnlyMap />
           ) : (

@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search, CalendarX2, Download, SlidersHorizontal, X } from 'lucide-react';
-import { useExpos, EXPO_SECTORS, EVENT_STATUSES, bestFootfall, sectorScore } from '../state/expos';
+import { useExpos, EXPO_SECTORS, EVENT_STATUSES, bestFootfall, sectorScore, sectorShort } from '../state/expos';
 import { useStore } from '../state/store';
 import { monthLabel, compact } from '../lib/format';
 import EventRow from '../components/EventRow';
 import ExposGate from '../components/ExposGate';
-import RadarMap from '../components/RadarMap';
 
 const FOOTFALL_STEPS = [0, 5000, 7000, 10000, 25000, 50000, 100000];
 const WHEN = {
@@ -70,10 +69,16 @@ export default function ExpoEvents() {
   const set = (key, value) => {
     if (key === 'country') return update({ country: value === 'all' ? '' : value, city: value === 'UAE' ? UAE_DEFAULT_CITY : '', venue: '' });
     if (key === 'city') return update({ city: value, venue: '' });
-    if (key === 'when') return update({ when: value, ...(value === 'range' ? { from: params.get('from') || today(), to: params.get('to') || plusDays(91) } : { from: '', to: '' }) });
+    if (key === 'when') return update({ when: value, ...(value === 'range' ? { from: params.get('from') || today(), to: params.get('to') || plusDays(60) } : { from: '', to: '' }) });
     return update({ [key]: value });
   };
   useEffect(() => setLimit(80), [params, q]);
+  // Phone filter sheet: keep the list behind it still while it's open.
+  useEffect(() => {
+    if (!sheet) return undefined;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = ''; };
+  }, [sheet]);
 
   const inCountry = useMemo(() => events.filter((e) => f.country === 'all' || e.country === f.country), [events, f.country]);
   const cities = useMemo(() => uniq(inCountry.map((e) => e.city)), [inCountry]);
@@ -187,11 +192,40 @@ export default function ExpoEvents() {
     notify(`Exported ${filtered.length} events`);
   };
 
+  // Cities in the chosen country and period, busiest first, for the City list.
+  const cityCounts = useMemo(() => {
+    const c = new Map();
+    for (const e of inWindow) if (e.city) c.set(e.city, (c.get(e.city) || 0) + 1);
+    return [...c.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  }, [inWindow]);
+  const partnerCount = useMemo(() => base.filter((e) => e.niches?.includes(PARTNER)).length, [base]);
+  const quickOn = QUICK.find(([, days]) => f.when === 'range' && f.from === today() && f.to === plusDays(days));
+  const whenValue = quickOn ? `q${quickOn[1]}` : f.when;
+  const pickWhen = (v) => {
+    if (v.startsWith('q')) return update({ when: 'range', from: today(), to: plusDays(Number(v.slice(1))) });
+    return set('when', v === 'upcoming' ? '' : v);
+  };
+
+  // Applied filters, shown as removable chips above the results.
+  const applied = [
+    q.trim() && { key: 'q', label: `“${q.trim()}”`, clear: () => setQ('') },
+    f.niches.includes(PARTNER) && { key: 'partner', label: 'Partner acquisition', clear: () => set('niche', []) },
+    f.when !== 'upcoming' && { key: 'when', label: quickOn ? `Next ${quickOn[0]}` : f.when === 'range' ? `${f.from || '…'} → ${f.to || '…'}` : WHEN[f.when], clear: () => update({ when: '', from: '', to: '' }) },
+    f.month && { key: 'month', label: monthLabel(`${f.month}-01`), clear: () => set('month', '') },
+    f.city && { key: 'city', label: f.city, clear: () => update({ city: '', venue: '' }) },
+    f.venue && { key: 'venue', label: f.venue, clear: () => set('venue', '') },
+    f.minFoot !== 10000 && { key: 'ff', label: f.minFoot ? `${compact(f.minFoot)}+ visitors` : 'Any footfall', clear: () => set('ff', '') },
+    !f.unknown && { key: 'unk', label: 'Known footfall only', clear: () => set('unk', '') },
+    f.audience && { key: 'aud', label: f.audience === 'B2B' ? 'B2B (trade)' : 'Consumer', clear: () => set('aud', '') },
+    f.status && { key: 'status', label: EVENT_STATUSES.find((x) => x.key === f.status)?.label, clear: () => set('status', '') },
+    ...f.sectors.map((x) => ({ key: `s:${x}`, label: sectorShort(x), clear: () => set('sector', f.sectors.filter((y) => y !== x)) })),
+  ].filter(Boolean);
+
   if (status !== 'ready') return <ExposGate />;
 
   return (
     <div className="page" style={{ paddingTop: 16 }}>
-      {/* Slim top bar: country, search, sort */}
+      {/* Top bar: country, search */}
       <div className="ev-top">
         <div className="title">
           <h1>Events</h1>
@@ -204,142 +238,91 @@ export default function ExpoEvents() {
         </div>
         <div className="input-icon grow">
           <Search />
-          <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search events, organisers, sectors" />
+          <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search events, organisers, cities" />
         </div>
         <button className="btn btn-sm only-phone" onClick={() => setSheet(true)}>
           <SlidersHorizontal /> Filters{activeCount ? ` · ${activeCount}` : ''}
         </button>
-        <select className="select ev-sort" value={f.sort} onChange={(e) => set('sort', e.target.value === 'date' ? '' : e.target.value)} aria-label="Sort">
-          <option value="date">By date</option>
-          <option value="footfall">Biggest footfall</option>
-          <option value="fit">Top sectors first</option>
-        </select>
         <button className="btn btn-sm hide-phone" onClick={exportCsv} disabled={!filtered.length}><Download /> CSV</button>
       </div>
 
-      <div className="ev-layout">
-        {/* Left: all filters */}
+      <div className="ev-layout no-map">
+        {/* Left: filter panel */}
         {sheet && <div className="sheet-scrim only-phone" onClick={() => setSheet(false)} />}
-        <aside className={`ev-side ${sheet ? 'open' : ''}`} aria-label="Filters">
-          <div className="sheet-head only-phone">
-            <b>Filters</b>
-            <button className="icon-btn" onClick={() => setSheet(false)} aria-label="Close filters"><X /></button>
-          </div>
-          <div className="side-group">
-            <p className="side-title">When</p>
-            <select className="select" value={f.when} onChange={(e) => set('when', e.target.value === 'upcoming' ? '' : e.target.value)}>
-              {Object.entries(WHEN).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-            </select>
-            <div className="quick-ranges" role="group" aria-label="Quick date ranges from today">
-              {QUICK.map(([label, days]) => {
-                const to = plusDays(days);
-                const on = f.when === 'range' && f.from === today() && f.to === to;
-                return (
-                  <button key={label} className={on ? 'on' : ''} onClick={() => update({ when: 'range', from: today(), to })}>
-                    Next {label}
-                  </button>
-                );
-              })}
-            </div>
-            {f.when === 'range' && (
-              <div className="date-range">
-                <label className="field">
-                  <span className="label">From</span>
-                  <input className="input" type="date" value={f.from} onChange={(e) => update({ from: e.target.value })} />
-                </label>
-                <label className="field">
-                  <span className="label">To</span>
-                  <input className="input" type="date" value={f.to} min={f.from || undefined} onChange={(e) => update({ to: e.target.value })} />
-                </label>
-              </div>
-            )}
+        <aside className={`ev-side fpanel ${sheet ? 'open' : ''}`} aria-label="Filters">
+          <div className="fpanel-head">
+            <b>Select filters</b>
+            {filtersOn && <button className="link" onClick={clearFilters}>Clear all</button>}
+            <button className="icon-btn only-phone" onClick={() => setSheet(false)} aria-label="Close filters"><X /></button>
           </div>
 
-          <div className="side-group">
-            <p className="side-title">Month</p>
-            <select className="select" value={f.month} onChange={(e) => set('month', e.target.value)}>
-              <option value="">All months</option>
+          <FSection title="Suggested for you">
+            <Opt type="checkbox" on={f.niches.includes(PARTNER)} onChange={(on) => set('niche', on ? [PARTNER] : [])} label="Partner acquisition events" count={partnerCount} />
+            <Opt type="checkbox" on={f.status === 'considering'} onChange={(on) => set('status', on ? 'considering' : '')} label="Marked Considering" count={stats.considering} />
+            <Opt type="checkbox" on={f.minFoot >= 25000 && !f.unknown} onChange={(on) => update(on ? { ff: '25000', unk: '0' } : { ff: '', unk: '' })} label="Big crowds (25k+ visitors)" />
+          </FSection>
+
+          <FSection title="When">
+            {[['upcoming', 'All upcoming'], ...QUICK.map(([label, days]) => [`q${days}`, `Next ${label}`]), ['range', 'Custom dates'], ['past', 'Past 12 months'], ['all', 'All dates']].map(([k, l]) => (
+              <Opt key={k} type="radio" name="when" on={whenValue === k} onChange={() => pickWhen(k)} label={l} />
+            ))}
+            {f.when === 'range' && !quickOn && (
+              <div className="date-range">
+                <label className="field"><span className="label">From</span><input className="input" type="date" value={f.from} onChange={(e) => update({ from: e.target.value })} /></label>
+                <label className="field"><span className="label">To</span><input className="input" type="date" value={f.to} min={f.from || undefined} onChange={(e) => update({ to: e.target.value })} /></label>
+              </div>
+            )}
+            <select className="select fpanel-select" value={f.month} onChange={(e) => set('month', e.target.value)} aria-label="Month">
+              <option value="">Any month</option>
               {f.month && !months.some(([m]) => m === f.month) && <option value={f.month}>{monthLabel(`${f.month}-01`)}</option>}
               {months.map(([m, n]) => <option key={m} value={m}>{monthLabel(`${m}-01`)} ({n})</option>)}
             </select>
-          </div>
+          </FSection>
 
-          <div className="side-group">
-            <p className="side-title">Where</p>
-            <select className="select" value={f.city} onChange={(e) => set('city', e.target.value)} style={{ marginBottom: 8 }}>
-              <option value="">{f.country === 'UAE' ? 'All UAE cities' : 'All cities'}</option>
-              {cities.map((c) => <option key={c}>{c}</option>)}
-            </select>
-            <select className="select" value={f.venue} onChange={(e) => set('venue', e.target.value)}>
-              <option value="">All venues</option>
-              {venueNames.map((v) => <option key={v}>{v}</option>)}
-            </select>
-          </div>
+          <FSection title="City" more={cityCounts.length > 6 ? cityCounts.length - 6 : 0}>
+            {(showAll) => (
+              <>
+                <Opt type="radio" name="city" on={!f.city} onChange={() => set('city', '')} label={f.country === 'UAE' ? 'All UAE cities' : 'All cities'} />
+                {(showAll ? cityCounts : cityCounts.slice(0, 6).concat(f.city && !cityCounts.slice(0, 6).some(([c]) => c === f.city) ? cityCounts.filter(([c]) => c === f.city) : [])).map(([c, n]) => (
+                  <Opt key={c} type="radio" name="city" on={f.city === c} onChange={() => set('city', c)} label={c} count={n} />
+                ))}
+                {f.city && venueNames.length > 1 && (
+                  <select className="select fpanel-select" value={f.venue} onChange={(e) => set('venue', e.target.value)} aria-label="Venue">
+                    <option value="">All venues in {f.city}</option>
+                    {venueNames.map((v) => <option key={v}>{v}</option>)}
+                  </select>
+                )}
+              </>
+            )}
+          </FSection>
 
-          <div className="side-group">
-            <p className="side-title">Footfall</p>
-            <div className="radio-list">
-              {FOOTFALL_STEPS.map((n) => (
-                <label key={n}>
-                  <input type="radio" name="ff" checked={f.minFoot === n} onChange={() => set('ff', n === 10000 ? '' : String(n))} />
-                  {n === 0 ? 'Any' : `${compact(n)}+ visitors`}
-                </label>
-              ))}
-            </div>
-            <label className="toggle" style={{ marginTop: 6, paddingLeft: 6 }} title="Many organisers don’t publish visitor numbers">
-              <input type="checkbox" checked={f.unknown} onChange={(e) => set('unk', e.target.checked ? '' : '0')} /> Include unknown footfall
-            </label>
-          </div>
+          <FSection title="Footfall (visitors)">
+            {FOOTFALL_STEPS.map((n) => (
+              <Opt key={n} type="radio" name="ff" on={f.minFoot === n} onChange={() => set('ff', n === 10000 ? '' : String(n))} label={n === 0 ? 'Any' : `${compact(n)}+ visitors`} />
+            ))}
+            <Opt type="checkbox" on={f.unknown} onChange={(on) => set('unk', on ? '' : '0')} label="Include unknown footfall" hint="Many organisers don’t publish visitor numbers" />
+          </FSection>
 
-          <div className="side-group">
-            <p className="side-title">Audience</p>
-            <div className="radio-list">
-              {[['', 'B2B and consumer'], ['B2B', 'B2B (trade)'], ['B2C', 'Consumer']].map(([k, l]) => (
-                <label key={k || 'all'}>
-                  <input type="radio" name="aud" checked={f.audience === k} onChange={() => set('aud', k)} /> {l}
-                </label>
-              ))}
-            </div>
-          </div>
+          <FSection title="Sector" more={EXPO_SECTORS.length - 6} clear={f.sectors.length ? () => set('sector', []) : null}>
+            {(showAll) => (showAll ? EXPO_SECTORS : EXPO_SECTORS.filter((x, i) => i < 6 || f.sectors.includes(x.name))).map(({ name }) => {
+              const on = f.sectors.includes(name);
+              return <Opt key={name} type="checkbox" on={on} onChange={() => set('sector', on ? f.sectors.filter((x) => x !== name) : [...f.sectors, name])} label={name} count={sectorCount[name] || 0} />;
+            })}
+          </FSection>
 
-          <div className="side-group">
-            <p className="side-title">Our status</p>
-            <select className="select" value={f.status} onChange={(e) => set('status', e.target.value)}>
-              <option value="">Any status</option>
-              {EVENT_STATUSES.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
-            </select>
-          </div>
+          <FSection title="Audience">
+            {[['', 'B2B and consumer'], ['B2B', 'B2B (trade)'], ['B2C', 'Consumer']].map(([k, l]) => (
+              <Opt key={k || 'all'} type="radio" name="aud" on={f.audience === k} onChange={() => set('aud', k)} label={l} />
+            ))}
+          </FSection>
 
-          <div className="side-group">
-            <p className="side-title">
-              Sector
-              {f.sectors.length > 0 && <button onClick={() => set('sector', [])}>Clear</button>}
-            </p>
-            <div className="check-list sector-list">
-              {EXPO_SECTORS.map(({ name }) => {
-                const on = f.sectors.includes(name);
-                return (
-                  <label key={name}>
-                    <input type="checkbox" checked={on} onChange={() => set('sector', on ? f.sectors.filter((x) => x !== name) : [...f.sectors, name])} />
-                    {name}
-                    <span className="count">{sectorCount[name] || 0}</span>
-                  </label>
-                );
-              })}
-            </div>
-          </div>
+          <FSection title="Our status">
+            <Opt type="radio" name="status" on={!f.status} onChange={() => set('status', '')} label="Any status" />
+            {EVENT_STATUSES.map((x) => (
+              <Opt key={x.key} type="radio" name="status" on={f.status === x.key} onChange={() => set('status', x.key)} label={x.label} />
+            ))}
+          </FSection>
 
-          <div className="side-group">
-            <label className="toggle" style={{ paddingLeft: 6 }} title="Events where we can meet resellers, IT dealers, CAs and tax professionals">
-              <input type="checkbox" checked={f.niches.includes(PARTNER)} onChange={(e) => set('niche', e.target.checked ? [PARTNER] : [])} /> Partner acquisition events only
-            </label>
-          </div>
-
-          {filtersOn && (
-            <div className="side-group">
-              <button className="btn btn-sm" style={{ width: '100%' }} onClick={clearFilters}>Reset filters</button>
-            </div>
-          )}
           <div className="sheet-foot only-phone">
             <button className="btn btn-primary" style={{ width: '100%' }} onClick={() => setSheet(false)}>
               Show {filtered.length.toLocaleString('en-IN')} events
@@ -347,25 +330,44 @@ export default function ExpoEvents() {
           </div>
         </aside>
 
-        {/* Middle: results */}
+        {/* Results */}
         <main className="ev-main">
-          <div className="ev-summary">
-            <span><b>{filtered.length.toLocaleString('en-IN')}</b> events{f.minFoot ? ` · ${compact(f.minFoot)}+ visitors${f.unknown ? ' or unknown' : ''}` : ''}</span>
-            <span>·</span>
-            <button onClick={() => set('ff', '10000')}><b>{stats.big}</b> with 10k+ claimed</button>
-            <button className={f.status === 'considering' ? 'on' : ''} onClick={() => set('status', f.status === 'considering' ? '' : 'considering')}><b>{stats.considering}</b> considering</button>
-            <button className={f.status === 'selected' ? 'on' : ''} onClick={() => set('status', f.status === 'selected' ? '' : 'selected')}><b>{stats.selected}</b> selected</button>
-            <button className={f.status === 'going' ? 'on' : ''} onClick={() => set('status', f.status === 'going' ? '' : 'going')}><b>{stats.going}</b> going</button>
-            {stats.hidden > 0 && !f.status && (
-              <button onClick={() => set('status', 'not_for_us')} title="Events marked Not for us are hidden">· {stats.hidden} hidden as not for us</button>
-            )}
+          <div className="results-bar">
+            <div className="results-count">
+              <b>{filtered.length.toLocaleString('en-IN')}</b> events
+              <span className="soft"> · {stats.considering} considering · {stats.selected} selected · {stats.going} going</span>
+            </div>
+            <div className="sort-tabs" role="tablist" aria-label="Sort">
+              <span className="soft">Sort by</span>
+              {[['date', 'Date'], ['footfall', 'Biggest footfall'], ['fit', 'Top sectors first']].map(([k, l]) => (
+                <button key={k} role="tab" aria-selected={f.sort === k} className={f.sort === k ? 'on' : ''} onClick={() => set('sort', k === 'date' ? '' : k)}>{l}</button>
+              ))}
+            </div>
           </div>
+
+          {applied.length > 0 && (
+            <div className="applied">
+              <span className="soft">Applied filters</span>
+              {applied.map((a) => (
+                <button key={a.key} className="applied-chip" onClick={a.clear} title="Remove this filter">
+                  {a.label} <X size={12} />
+                </button>
+              ))}
+              <button className="link" onClick={clearFilters}>Clear all</button>
+            </div>
+          )}
+
+          {stats.hidden > 0 && !f.status && (
+            <p className="hint" style={{ margin: '6px 2px 0' }}>
+              {stats.hidden} event{stats.hidden === 1 ? '' : 's'} marked Not for us {stats.hidden === 1 ? 'is' : 'are'} hidden. <button className="link" onClick={() => set('status', 'not_for_us')}>Show</button>
+            </p>
+          )}
 
           {filtered.length === 0 ? (
             <div className="card empty" style={{ marginTop: 12 }}>
               <div className="empty-icon"><CalendarX2 /></div>
               <h3>No events match</h3>
-              <p>Lower the footfall bar, include unknown footfall, or widen the dates.</p>
+              <p>Remove a filter above, lower the footfall bar, or widen the dates.</p>
             </div>
           ) : (
             <>
@@ -390,23 +392,37 @@ export default function ExpoEvents() {
             </>
           )}
         </main>
-
-        {/* Right: small radar map */}
-        <aside className="ev-aside" aria-label="Map of these events">
-          <RadarMap
-            events={filtered}
-            country={f.country === 'all' ? 'all' : f.country}
-            city={f.city}
-            activeVenue={f.venue}
-            onPickVenue={(venue, city) => update({ city, venue: f.venue === venue ? '' : venue })}
-          />
-          {f.venue && (
-            <button className="btn btn-sm btn-ghost" style={{ marginTop: 6 }} onClick={() => set('venue', '')}>
-              Show all venues again
-            </button>
-          )}
-        </aside>
       </div>
     </div>
+  );
+}
+
+/** One filter section: title, options, and an optional "Show N more" for long lists. */
+function FSection({ title, children, more = 0, clear = null }) {
+  const [showAll, setShowAll] = useState(false);
+  return (
+    <section className="fsec">
+      <div className="fsec-title">
+        <h4>{title}</h4>
+        {clear && <button className="link" onClick={clear}>Clear</button>}
+      </div>
+      <div className="fsec-body">{typeof children === 'function' ? children(showAll) : children}</div>
+      {more > 0 && (
+        <button className="link fsec-more" onClick={() => setShowAll((v) => !v)}>
+          {showAll ? 'Show less' : `Show ${more} more`}
+        </button>
+      )}
+    </section>
+  );
+}
+
+/** A checkbox or radio row with an optional count on the right. */
+function Opt({ type, name, on, onChange, label, count, hint }) {
+  return (
+    <label className={`fopt ${on ? 'on' : ''}`} title={hint || undefined}>
+      <input type={type} name={name} checked={on} onChange={(e) => onChange(e.target.checked)} />
+      <span className="fopt-label">{label}</span>
+      {count != null && <span className="fopt-count">{count.toLocaleString('en-IN')}</span>}
+    </label>
   );
 }
