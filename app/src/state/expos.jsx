@@ -151,6 +151,9 @@ export const EVENT_STATUSES = [
   { key: 'went', label: 'Went', tone: 'tag-green', hint: 'Attended — add notes and real footfall' },
   { key: 'not_for_us', label: 'Not for us', tone: 'tag-muted', hint: 'Rejected' },
 ];
+/** Team members who pick events up for enquiry (the "Picked by" dropdown). */
+export const TEAM = ['Tejus', 'Sanchay', 'Suddershan', 'Parv'];
+
 export const statusMeta = (k) => EVENT_STATUSES.find((s) => s.key === k) || EVENT_STATUSES[0];
 
 export const EXPO_NICHES = [

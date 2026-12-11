@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search, CalendarX2, Download, SlidersHorizontal, X } from 'lucide-react';
-import { useExpos, EXPO_SECTORS, EVENT_STATUSES, bestFootfall, sectorScore, sectorShort } from '../state/expos';
+import { useExpos, EXPO_SECTORS, EVENT_STATUSES, bestFootfall, sectorScore, sectorShort, TEAM } from '../state/expos';
 import { useStore } from '../state/store';
 import { monthLabel, compact } from '../lib/format';
 import EventRow from '../components/EventRow';
@@ -55,6 +55,7 @@ export default function ExpoEvents() {
     unknown: params.get('unk') !== '0',
     audience: params.get('aud') || '',
     status: params.get('status') || '',
+    picker: params.get('by') || '',
     sort: params.get('sort') || 'date',
   };
   const update = (changes) => {
@@ -124,6 +125,7 @@ export default function ExpoEvents() {
       if (f.venue && e.venue_name !== f.venue) return false;
       if (f.audience && !(e.audience || '').includes(f.audience)) return false;
       if (f.status ? e.team_status !== f.status : e.team_status === 'not_for_us') return false;
+      if (f.picker && (f.picker === 'none' ? e.picked_by : e.picked_by !== f.picker)) return false;
       const ff = bestFootfall(e);
       if (ff == null ? !f.unknown : ff < f.minFoot) return false;
       if (needle) {
@@ -132,7 +134,7 @@ export default function ExpoEvents() {
       }
       return true;
     });
-  }, [inWindow, q, f.month, f.city, f.venue, f.audience, f.status, f.minFoot, f.unknown]);
+  }, [inWindow, q, f.month, f.city, f.venue, f.audience, f.status, f.picker, f.minFoot, f.unknown]);
 
   const inNiche = (e) => !f.niches.length || f.niches.some((n) => e.niches?.includes(n));
   const inSector = (e) => !f.sectors.length || f.sectors.some((x) => e.sectors?.includes(x));
@@ -175,7 +177,7 @@ export default function ExpoEvents() {
     return g;
   }, [shown, f.sort]);
 
-  const activeCount = [f.month, f.city, f.venue, f.audience, f.status, params.has('ff'), params.has('unk'), params.has('when')].filter(Boolean).length + f.niches.length + f.sectors.length;
+  const activeCount = [f.month, f.city, f.venue, f.audience, f.status, f.picker, params.has('ff'), params.has('unk'), params.has('when')].filter(Boolean).length + f.niches.length + f.sectors.length;
   const filtersOn = activeCount > 0;
   const clearFilters = () => {
     setQ('');
@@ -218,6 +220,7 @@ export default function ExpoEvents() {
     !f.unknown && { key: 'unk', label: 'Known footfall only', clear: () => set('unk', '') },
     f.audience && { key: 'aud', label: f.audience === 'B2B' ? 'B2B (trade)' : 'Consumer', clear: () => set('aud', '') },
     f.status && { key: 'status', label: EVENT_STATUSES.find((x) => x.key === f.status)?.label, clear: () => set('status', '') },
+    f.picker && { key: 'by', label: f.picker === 'none' ? 'Not picked yet' : `Picked by ${f.picker}`, clear: () => set('by', '') },
     ...f.sectors.map((x) => ({ key: `s:${x}`, label: sectorShort(x), clear: () => set('sector', f.sectors.filter((y) => y !== x)) })),
   ].filter(Boolean);
 
@@ -322,6 +325,14 @@ export default function ExpoEvents() {
               <Opt key={x.key} type="radio" name="status" on={f.status === x.key} onChange={() => set('status', x.key)} label={x.label} />
             ))}
           </FSection>
+
+          {events.length > 0 && 'picked_by' in events[0] && <FSection title="Picked by">
+            <Opt type="radio" name="by" on={!f.picker} onChange={() => set('by', '')} label="Anyone" />
+            {TEAM.map((n) => (
+              <Opt key={n} type="radio" name="by" on={f.picker === n} onChange={() => set('by', n)} label={n} count={inWindow.filter((e) => e.picked_by === n).length} />
+            ))}
+            <Opt type="radio" name="by" on={f.picker === 'none'} onChange={() => set('by', 'none')} label="Not picked yet" />
+          </FSection>}
 
           <div className="sheet-foot only-phone">
             <button className="btn btn-primary" style={{ width: '100%' }} onClick={() => setSheet(false)}>

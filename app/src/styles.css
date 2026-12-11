@@ -746,3 +746,19 @@ body { font-size: 13.5px; }
 
 /* Panels and sheets scroll on their own without dragging the page behind them */
 .drawer-body, .sheet, .ev-side { overscroll-behavior: contain; }
+/* "Picked by" dropdown under the status one */
+.status-pick.pick-by { color: var(--soft); }
+.status-pick.pick-by.picked { background-color: #f3effe; color: #5b3fb5; border-color: #d9cdf7; font-weight: 500; }
+
+/* ── Gmail-style surface: pale blue-grey page, white cards on top ── */
+:root {
+  --bg: #f6f8fc;        /* page background (Gmail's) */
+  --cream: #eef2f9;     /* hover / soft fills, now cool instead of warm */
+  --cream-2: #e9eef6;   /* segmented controls, like Gmail's search bar */
+  --line: #e1e6ee;      /* borders */
+}
+body { background: var(--bg); }
+.header { background: rgba(246, 248, 252, 0.94); }
+.erow:hover { background: #f2f6fc; }
+.ev-top .input-icon .input { background: #e9eef6; border-color: transparent; }
+.ev-top .input-icon .input:focus { background: #fff; border-color: #c9d6ea; box-shadow: 0 1px 3px rgba(60, 64, 67, .15); }

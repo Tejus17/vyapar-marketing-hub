@@ -1,6 +1,6 @@
 import { MapPin, Users, Building2 } from 'lucide-react';
 import { dateRange, dayBadge, daysUntil, compact } from '../lib/format';
-import { statusMeta, bestFootfall, EVENT_STATUSES, useExpos, sectorShort } from '../state/expos';
+import { statusMeta, bestFootfall, EVENT_STATUSES, useExpos, sectorShort, TEAM } from '../state/expos';
 import { useExpoDrawers } from '../state/drawer';
 
 export function FootfallPill({ e, long = false }) {
@@ -40,6 +40,26 @@ export function StatusPicker({ e }) {
   );
 }
 
+/** Who in the team picked this event up for enquiry — saved for everyone. */
+export function PickedByPicker({ e }) {
+  const { updateEvent } = useExpos();
+  const v = e.picked_by || '';
+  return (
+    <select
+      className={`status-pick pick-by ${v ? 'picked' : ''}`}
+      value={v}
+      onClick={(x) => x.stopPropagation()}
+      onKeyDown={(x) => x.stopPropagation()}
+      onChange={(x) => updateEvent(e.id, { picked_by: x.target.value || null })}
+      title="Who is enquiring about this event"
+      aria-label={`Picked by, for ${e.name}`}
+    >
+      <option value="">Picked by…</option>
+      {[...TEAM, ...(v && !TEAM.includes(v) ? [v] : [])].map((n) => <option key={n} value={n}>{n}</option>)}
+    </select>
+  );
+}
+
 export default function EventRow({ e }) {
   const { openEvent } = useExpoDrawers();
   const b = dayBadge(e.start_date);
@@ -73,6 +93,8 @@ export default function EventRow({ e }) {
       </div>
       <div className="erow-side">
         <StatusPicker e={e} />
+        {/* shown once the picked_by column exists (supabase/expos-picked-by.sql) */}
+        {'picked_by' in e && <PickedByPicker e={e} />}
         <FootfallPill e={e} />
         {e.audience && <span className="hint">{e.audience}</span>}
         {e.exhibitors ? (
