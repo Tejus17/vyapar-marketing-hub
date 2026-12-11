@@ -92,9 +92,11 @@ export default function EventRow({ e }) {
         </div>
       </div>
       <div className="erow-side">
-        <StatusPicker e={e} />
-        {/* shown once the picked_by column exists (supabase/expos-picked-by.sql) */}
-        {'picked_by' in e && <PickedByPicker e={e} />}
+        <div className="pick-row">
+          {/* shown once the picked_by column exists (supabase/expos-picked-by.sql) */}
+          {'picked_by' in e && <PickedByPicker e={e} />}
+          <StatusPicker e={e} />
+        </div>
         <FootfallPill e={e} />
         {e.audience && <span className="hint">{e.audience}</span>}
         {e.exhibitors ? (

@@ -762,3 +762,6 @@ body { background: var(--bg); }
 .erow:hover { background: #f2f6fc; }
 .ev-top .input-icon .input { background: #e9eef6; border-color: transparent; }
 .ev-top .input-icon .input:focus { background: #fff; border-color: #c9d6ea; box-shadow: 0 1px 3px rgba(60, 64, 67, .15); }
+/* "Picked by" sits to the left of the status, on one line */
+.pick-row { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+.status-pick.pick-by { max-width: 118px; }
