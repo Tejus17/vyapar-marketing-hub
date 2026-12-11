@@ -329,7 +329,7 @@ export default function ExpoEvents() {
           {events.length > 0 && 'picked_by' in events[0] && <FSection title="Picked by">
             <Opt type="radio" name="by" on={!f.picker} onChange={() => set('by', '')} label="Anyone" />
             {TEAM.map((n) => (
-              <Opt key={n} type="radio" name="by" on={f.picker === n} onChange={() => set('by', n)} label={n} count={inWindow.filter((e) => e.picked_by === n).length} />
+              <Opt key={n} type="radio" name="by" on={f.picker === n} onChange={() => set('by', n)} label={<><span className={`who-dot by-${n.toLowerCase()}`} />{n}</>} count={inWindow.filter((e) => e.picked_by === n).length} />
             ))}
             <Opt type="radio" name="by" on={f.picker === 'none'} onChange={() => set('by', 'none')} label="Not picked yet" />
           </FSection>}

@@ -765,3 +765,13 @@ body { background: var(--bg); }
 /* "Picked by" sits to the left of the status, on one line */
 .pick-row { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
 .status-pick.pick-by { max-width: 118px; }
+/* One colour per team member (Picked by) */
+.status-pick.pick-by.by-tejus { background-color: #e8f0fe; color: #1a56c4; border-color: #b9cff5; }
+.status-pick.pick-by.by-sanchay { background-color: #e6f4ea; color: #137333; border-color: #b7dfc3; }
+.status-pick.pick-by.by-suddershan { background-color: #fef3e0; color: #b05a00; border-color: #f6d29b; }
+.status-pick.pick-by.by-parv { background-color: #f3e8fd; color: #7b2cbf; border-color: #dcc3f5; }
+.who-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; vertical-align: 0; }
+.who-dot.by-tejus { background: #1a73e8; }
+.who-dot.by-sanchay { background: #1e8e3e; }
+.who-dot.by-suddershan { background: #e37400; }
+.who-dot.by-parv { background: #9334e6; }

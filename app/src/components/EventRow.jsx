@@ -46,7 +46,7 @@ export function PickedByPicker({ e }) {
   const v = e.picked_by || '';
   return (
     <select
-      className={`status-pick pick-by ${v ? 'picked' : ''}`}
+      className={`status-pick pick-by ${v ? `picked by-${v.toLowerCase()}` : ''}`}
       value={v}
       onClick={(x) => x.stopPropagation()}
       onKeyDown={(x) => x.stopPropagation()}
