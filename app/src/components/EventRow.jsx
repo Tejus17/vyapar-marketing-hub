@@ -75,7 +75,7 @@ export default function EventRow({ e }) {
       <div style={{ minWidth: 0 }}>
         <div className="vname">
           <span>{e.name}</span>
-          {e.team_status === 'not_for_us' && <span className="tag tag-scraped">Scraped</span>}
+          {e.team_status === 'not_for_us' && <span className="tag tag-scraped">Irrelevant</span>}
           {e.country === 'UAE' && <span className="tag">UAE</span>}
         </div>
         <div className="vplace">

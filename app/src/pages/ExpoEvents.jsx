@@ -125,7 +125,7 @@ export default function ExpoEvents() {
       if (f.city && e.city !== f.city) return false;
       if (f.venue && e.venue_name !== f.venue) return false;
       if (f.audience && !(e.audience || '').includes(f.audience)) return false;
-      if (f.status && e.team_status !== f.status) return false; // Scraped events stay in the list, tagged
+      if (f.status && e.team_status !== f.status) return false; // Irrelevant events stay in the list, tagged
       if (f.picker && (f.picker === 'none' ? e.picked_by : e.picked_by !== f.picker)) return false;
       if (f.fit && !isProvenFit(e)) return false;
       const ff = bestFootfall(e);

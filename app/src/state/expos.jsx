@@ -149,7 +149,7 @@ export const EVENT_STATUSES = [
   { key: 'selected', label: 'Selected', tone: 'tag-blue', hint: 'We want to take a stall' },
   { key: 'going', label: 'Going', tone: 'tag-red', hint: 'Booked / confirmed' },
   { key: 'went', label: 'Went', tone: 'tag-green', hint: 'Attended — add notes and real footfall' },
-  { key: 'not_for_us', label: 'Scraped', tone: 'tag-muted', hint: 'Not relevant for us — stays in the list, tagged Scraped' },
+  { key: 'not_for_us', label: 'Irrelevant', tone: 'tag-muted', hint: 'Not useful or relevant for us — stays in the list, tagged Irrelevant' },
 ];
 /** Team members who pick events up for enquiry (the "Picked by" dropdown). */
 export const TEAM = ['Tejus', 'Sanchay', 'Suddershan', 'Parv'];
