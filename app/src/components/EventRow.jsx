@@ -84,12 +84,7 @@ export default function EventRow({ e }) {
           <span className="soft"> · {dateRange(e.start_date, e.end_date)}</span>
         </div>
         <div className="tags" style={{ marginTop: 7 }}>
-          {e.niches?.includes('We exhibited') && (
-            <span className={`tag ${e.niches.includes('Paid back') ? 'tag-green' : 'tag-muted'}`} title="Share of our cost (excl. GST) this event brought back in revenue">
-              We exhibited · {(e.niches.find((n) => n.startsWith('Result: ')) || '').replace('Result: ', '')}
-            </span>
-          )}
-          {isProvenFit(e) && <span className="tag tag-amber" title="Looks like our winners: trader crowd, 3+ days, big business turnout or a traders’ body">Proven fit</span>}
+          {isProvenFit(e) && <span className="tag tag-amber" title="Similar to Global Maratha, BVM and AutoTechnicia, which paid back their cost">Like our winners</span>}
           {e.niches?.includes('Partner acquisition') && <span className="tag tag-blue">Partner acquisition</span>}
           {(e.sectors || []).slice(0, 3).map((n) => (
             <span key={n} className="tag" title={n}>{sectorShort(n)}</span>

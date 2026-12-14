@@ -219,7 +219,7 @@ export default function ExpoEvents() {
   // Applied filters, shown as removable chips above the results.
   const applied = [
     q.trim() && { key: 'q', label: `“${q.trim()}”`, clear: () => setQ('') },
-    f.fit && { key: 'fit', label: 'Proven fit', clear: () => set('fit', '') },
+    f.fit && { key: 'fit', label: 'Like our winners', clear: () => set('fit', '') },
     ...f.niches.map((n) => ({ key: `n:${n}`, label: n, clear: () => toggleNiche(n, false) })),
     f.when !== 'upcoming' && { key: 'when', label: quickOn ? `Next ${quickOn[0]}` : f.when === 'range' ? `${f.from || '…'} → ${f.to || '…'}` : WHEN[f.when], clear: () => update({ when: '', from: '', to: '' }) },
     f.month && { key: 'month', label: monthLabel(`${f.month}-01`), clear: () => set('month', '') },
@@ -269,9 +269,7 @@ export default function ExpoEvents() {
           </div>
 
           <FSection title="Suggested for you">
-            <Opt type="checkbox" on={f.fit} onChange={(on) => set('fit', on ? '1' : '')} label="Proven fit (like our winners)" count={fitCount} hint="Upcoming India events like BVM, Global Maratha and AutoTechnicia: trader and shop-owner crowds, 3+ days, big business turnout or a traders’ body behind it" />
-            <Opt type="checkbox" on={f.niches.includes('We exhibited')} onChange={(on) => toggleNiche('We exhibited', on)} label="We exhibited" hint="Events Vyapar exhibited at, with the share of cost recovered" />
-            <Opt type="checkbox" on={f.niches.includes('Paid back')} onChange={(on) => toggleNiche('Paid back', on)} label="Paid back (100%+ recovered)" />
+            <Opt type="checkbox" on={f.fit} onChange={(on) => set('fit', on ? '1' : '')} label="Like our winners" count={fitCount} hint="New upcoming India events like Global Maratha, BVM and AutoTechnicia, which paid back their cost: trader and shop-owner crowds, community or traders’ bodies, auto spare-parts shows" />
             <Opt type="checkbox" on={f.niches.includes(PARTNER)} onChange={(on) => toggleNiche(PARTNER, on)} label="Partner acquisition events" count={partnerCount} />
             <Opt type="checkbox" on={f.status === 'considering'} onChange={(on) => set('status', on ? 'considering' : '')} label="Marked Considering" count={stats.considering} />
             <Opt type="checkbox" on={f.minFoot >= 25000 && !f.unknown} onChange={(on) => update(on ? { ff: '25000', unk: '0' } : { ff: '', unk: '' })} label="Big crowds (25k+ visitors)" />
