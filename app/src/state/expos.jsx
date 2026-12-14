@@ -247,8 +247,10 @@ const FIT_NOT = /\b(engineer\w*|students?|universit\w*|education|admissions?|far
 const FIT_WEAK_SERIES = /\b(krishithon|intext|efy|cei|frex|fro ?expo|franchise|pap expo|sign (and|&) graphic|bharat food)\b/i;
 export function isProvenFit(e) {
   const today = new Date().toISOString().slice(0, 10);
-  if ((e.end_date || e.start_date || '') < today) return false; // upcoming only
-  if (e.niches?.includes('Proven fit')) return true;
+  const end = e.end_date || e.start_date;
+  if (end && end < today) return false; // upcoming only
+  if (e.niches?.includes('Proven fit')) return true; // hand-picked, incl. recurring events with dates not out yet
+  if (!end) return false;
   if (FIT_WEAK_SERIES.test(e.name)) return false;
   if (e.country !== 'India' || !e.start_date || !e.end_date) return false;
   const days = (Date.parse(e.end_date) - Date.parse(e.start_date)) / 864e5 + 1;
