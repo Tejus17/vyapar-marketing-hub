@@ -67,7 +67,7 @@ export default function EventRow({ e }) {
   const soon = e.end_date && d >= 0 && d <= 45;
   const tbc = !e.end_date; // only the month is known
   return (
-    <div className="erow" role="button" tabIndex={0} onClick={() => openEvent(e.id)} onKeyDown={(k) => k.key === 'Enter' && openEvent(e.id)}>
+    <div className={`erow ${e.team_status === 'not_for_us' ? 'scraped' : ''}`} role="button" tabIndex={0} onClick={() => openEvent(e.id)} onKeyDown={(k) => k.key === 'Enter' && openEvent(e.id)}>
       <div className={`datebox ${e.end_date && daysUntil(e.end_date) < 0 ? 'past' : ''}`}>
         <b>{tbc ? b.mon : b.day}</b>
         <span>{tbc ? 'TBC' : b.mon}</span>
@@ -75,6 +75,7 @@ export default function EventRow({ e }) {
       <div style={{ minWidth: 0 }}>
         <div className="vname">
           <span>{e.name}</span>
+          {e.team_status === 'not_for_us' && <span className="tag tag-scraped">Scraped</span>}
           {e.country === 'UAE' && <span className="tag">UAE</span>}
         </div>
         <div className="vplace">

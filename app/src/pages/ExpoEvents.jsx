@@ -125,7 +125,7 @@ export default function ExpoEvents() {
       if (f.city && e.city !== f.city) return false;
       if (f.venue && e.venue_name !== f.venue) return false;
       if (f.audience && !(e.audience || '').includes(f.audience)) return false;
-      if (f.status ? e.team_status !== f.status : e.team_status === 'not_for_us') return false;
+      if (f.status && e.team_status !== f.status) return false; // Scraped events stay in the list, tagged
       if (f.picker && (f.picker === 'none' ? e.picked_by : e.picked_by !== f.picker)) return false;
       if (f.fit && !isProvenFit(e)) return false;
       const ff = bestFootfall(e);
@@ -163,7 +163,6 @@ export default function ExpoEvents() {
     big: inWindow.filter((e) => (bestFootfall(e) ?? 0) >= 10000).length,
     considering: inWindow.filter((e) => e.team_status === 'considering').length,
     selected: inWindow.filter((e) => e.team_status === 'selected').length,
-    hidden: inWindow.filter((e) => e.team_status === 'not_for_us').length,
     going: inWindow.filter((e) => e.team_status === 'going').length,
   }), [inWindow]);
 
@@ -378,11 +377,6 @@ export default function ExpoEvents() {
             </div>
           )}
 
-          {stats.hidden > 0 && !f.status && (
-            <p className="hint" style={{ margin: '6px 2px 0' }}>
-              {stats.hidden} event{stats.hidden === 1 ? '' : 's'} marked Not for us {stats.hidden === 1 ? 'is' : 'are'} hidden. <button className="link" onClick={() => set('status', 'not_for_us')}>Show</button>
-            </p>
-          )}
 
           {filtered.length === 0 ? (
             <div className="card empty" style={{ marginTop: 12 }}>

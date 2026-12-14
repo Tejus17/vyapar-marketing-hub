@@ -775,3 +775,8 @@ body { background: var(--bg); }
 .who-dot.by-sanchay { background: #7c3aed; }
 .who-dot.by-suddershan { background: #db2777; }
 .who-dot.by-parv { background: #7c8318; }
+/* Scraped (not relevant) events stay in the list, dimmed and tagged */
+.tag.tag-scraped { background: #f1f3f4; color: #5f6368; border: 1px solid #dadce0; }
+.erow.scraped .vname > span:first-child, .erow.scraped .vplace { color: var(--soft); }
+.erow.scraped .datebox { opacity: .45; }
+.status-pick.s-not_for_us { background-color: #f1f3f4; color: #5f6368; border-color: #dadce0; }
