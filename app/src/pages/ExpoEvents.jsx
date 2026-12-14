@@ -161,9 +161,9 @@ export default function ExpoEvents() {
   const stats = useMemo(() => ({
     total: inWindow.length,
     big: inWindow.filter((e) => (bestFootfall(e) ?? 0) >= 10000).length,
-    considering: inWindow.filter((e) => e.team_status === 'considering').length,
-    selected: inWindow.filter((e) => e.team_status === 'selected').length,
-    going: inWindow.filter((e) => e.team_status === 'going').length,
+    review: inWindow.filter((e) => e.team_status === 'under_review').length,
+    unsure: inWindow.filter((e) => e.team_status === 'not_sure').length,
+    confirmed: inWindow.filter((e) => e.team_status === 'confirmed').length,
   }), [inWindow]);
 
   const shown = filtered.slice(0, limit);
@@ -270,7 +270,7 @@ export default function ExpoEvents() {
           <FSection title="Suggested for you">
             <Opt type="checkbox" on={f.fit} onChange={(on) => set('fit', on ? '1' : '')} label="Like our winners" count={fitCount} hint="New upcoming India events like Global Maratha, BVM and AutoTechnicia, which paid back their cost: trader and shop-owner crowds, community or traders’ bodies, auto spare-parts shows" />
             <Opt type="checkbox" on={f.niches.includes(PARTNER)} onChange={(on) => toggleNiche(PARTNER, on)} label="Partner acquisition events" count={partnerCount} />
-            <Opt type="checkbox" on={f.status === 'considering'} onChange={(on) => set('status', on ? 'considering' : '')} label="Marked Considering" count={stats.considering} />
+            <Opt type="checkbox" on={f.status === 'under_review'} onChange={(on) => set('status', on ? 'under_review' : '')} label="Under review" count={stats.review} />
             <Opt type="checkbox" on={f.minFoot >= 25000 && !f.unknown} onChange={(on) => update(on ? { ff: '25000', unk: '0' } : { ff: '', unk: '' })} label="Big crowds (25k+ visitors)" />
           </FSection>
 
@@ -330,7 +330,7 @@ export default function ExpoEvents() {
 
           <FSection title="Our status">
             <Opt type="radio" name="status" on={!f.status} onChange={() => set('status', '')} label="Any status" />
-            {EVENT_STATUSES.map((x) => (
+            {EVENT_STATUSES.filter((x) => x.key !== 'new').map((x) => (
               <Opt key={x.key} type="radio" name="status" on={f.status === x.key} onChange={() => set('status', x.key)} label={x.label} />
             ))}
           </FSection>
@@ -355,7 +355,7 @@ export default function ExpoEvents() {
           <div className="results-bar">
             <div className="results-count">
               <b>{filtered.length.toLocaleString('en-IN')}</b> events
-              <span className="soft"> · {stats.considering} considering · {stats.selected} selected · {stats.going} going</span>
+              <span className="soft"> · {stats.confirmed} confirmed · {stats.review} under review · {stats.unsure} not sure</span>
             </div>
             <div className="sort-tabs" role="tablist" aria-label="Sort">
               <span className="soft">Sort by</span>

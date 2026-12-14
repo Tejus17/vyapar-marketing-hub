@@ -80,22 +80,22 @@ const section = (title, list, max = 15) => {
 
 const newOnes = !since ? [] : live.filter((e) => e.first_seen_at > since && (!e.start_date || e.start_date >= today) && big(e));
 const in30 = (e) => e.start_date && e.start_date >= today && e.start_date <= addDays(today, 30);
-const plan = live.filter((e) => ['selected', 'going'].includes(e.team_status) && in30(e));
-const considering = live.filter((e) => e.team_status === 'considering' && e.start_date >= today).length;
+const plan = live.filter((e) => e.team_status === 'confirmed' && in30(e));
+const considering = live.filter((e) => e.team_status === 'under_review' && e.start_date >= today).length;
 const isMonday = new Date(`${today}T12:00:00Z`).getUTCDay() === 1;
 const biggest = isMonday ? live.filter((e) => in30(e) && foot(e) >= 10000).sort((a, b) => foot(b) - foot(a)) : [];
 
 const [y, m, d] = today.split('-').map(Number);
 const blocks = [
   { type: 'header', text: { type: 'plain_text', text: `Expos update · ${d} ${MON[m - 1]} ${y}` } },
-  ...section(`Our plan — next 30 days (${plan.length})`, plan.map((e) => ({ ...e, name: `${e.team_status === 'going' ? '✅ Going' : '⭐ Selected'}: ${e.name}` }))),
+  ...section(`Our plan — next 30 days (${plan.length})`, plan.map((e) => ({ ...e, name: `✅ Confirmed: ${e.name}` }))),
   ...(since ? section(`New expos found today (${newOnes.length})`, newOnes) : [{ type: 'section', text: { type: 'mrkdwn', text: `:wave: Daily expo digest is on. From tomorrow, new expos found by the 6:53 AM update show up here. Tracking *${live.filter((e) => !e.start_date || e.start_date >= today).length}* upcoming expos in India and the UAE.` } }]),
   ...section('This month’s biggest expos', biggest, 10),
 ];
 if (since && !newOnes.length && !plan.length && !biggest.length) blocks.push({ type: 'section', text: { type: 'mrkdwn', text: 'No new expos today.' } });
 blocks.push({
   type: 'context',
-  elements: [{ type: 'mrkdwn', text: `${considering} upcoming marked _Considering_ · <${SITE}#/|Open the Marketing Hub> · <${SITE}#/expos/planner|Our plan>` }],
+  elements: [{ type: 'mrkdwn', text: `${considering} upcoming _Under review_ · <${SITE}#/|Open the Marketing Hub> · <${SITE}#/expos/planner|Our plan>` }],
 });
 const message = { text: `Expos update: ${newOnes.length} new, ${plan.length} in our plan this month`, blocks };
 

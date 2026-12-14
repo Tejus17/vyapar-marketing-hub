@@ -780,3 +780,11 @@ body { background: var(--bg); }
 .erow.scraped .vname > span:first-child, .erow.scraped .vplace { color: var(--soft); }
 .erow.scraped .datebox { opacity: .45; }
 .status-pick.s-not_for_us { background-color: #f1f3f4; color: #5f6368; border-color: #dadce0; }
+/* Status colours v2: Irrelevant red, Confirmed green, Under review amber, Not sure blue */
+.status-pick.s-not_for_us { background-color: var(--red-tint); color: var(--red-dark); border-color: var(--red-line); }
+.status-pick.s-confirmed { background-color: #e6f4ea; color: #137333; border-color: #b7dfc3; font-weight: 500; }
+.status-pick.s-under_review { background-color: var(--amber-tint); color: var(--amber-ink); border-color: #f1d48f; }
+.status-pick.s-not_sure { background-color: #e8f0fd; color: #1d4fa8; border-color: #b9cff5; }
+.status-pick.s-new { color: var(--soft); }
+.tag.tag-scraped { background: var(--red-tint); color: var(--red-dark); border: 1px solid var(--red-line); }
+.kanban { grid-template-columns: repeat(3, minmax(0, 1fr)); }

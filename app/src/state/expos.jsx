@@ -144,12 +144,11 @@ export function useExpos() {
 }
 
 export const EVENT_STATUSES = [
-  { key: 'new', label: 'New', tone: '', hint: 'Found by the collector — nobody has reviewed it yet' },
-  { key: 'considering', label: 'Considering', tone: 'tag-amber', hint: 'Someone is evaluating it' },
-  { key: 'selected', label: 'Selected', tone: 'tag-blue', hint: 'We want to take a stall' },
-  { key: 'going', label: 'Going', tone: 'tag-red', hint: 'Booked / confirmed' },
-  { key: 'went', label: 'Went', tone: 'tag-green', hint: 'Attended — add notes and real footfall' },
-  { key: 'not_for_us', label: 'Irrelevant', tone: 'tag-muted', hint: 'Not useful or relevant for us — stays in the list, tagged Irrelevant' },
+  { key: 'new', label: 'Set status…', tone: '', hint: 'Nobody has reviewed it yet' },
+  { key: 'not_for_us', label: 'Irrelevant', tone: 'tag-red', hint: 'Final: not useful or relevant for us (stays in the list, tagged)' },
+  { key: 'confirmed', label: 'Confirmed', tone: 'tag-green', hint: 'We are doing this event' },
+  { key: 'under_review', label: 'Under review', tone: 'tag-amber', hint: 'Someone is checking it' },
+  { key: 'not_sure', label: 'Not sure', tone: 'tag-blue', hint: 'Undecided — needs more information' },
 ];
 /** Team members who pick events up for enquiry (the "Picked by" dropdown). */
 export const TEAM = ['Tejus', 'Sanchay', 'Suddershan', 'Parv'];
