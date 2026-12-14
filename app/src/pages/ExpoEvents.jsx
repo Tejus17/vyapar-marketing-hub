@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search, CalendarX2, Download, SlidersHorizontal, X } from 'lucide-react';
-import { useExpos, EXPO_SECTORS, EVENT_STATUSES, bestFootfall, sectorScore, sectorShort, TEAM } from '../state/expos';
+import { useExpos, EXPO_SECTORS, EVENT_STATUSES, bestFootfall, sectorScore, sectorShort, TEAM, isProvenFit } from '../state/expos';
 import { useStore } from '../state/store';
 import { monthLabel, compact } from '../lib/format';
 import EventRow from '../components/EventRow';
@@ -56,6 +56,7 @@ export default function ExpoEvents() {
     audience: params.get('aud') || '',
     status: params.get('status') || '',
     picker: params.get('by') || '',
+    fit: params.get('fit') === '1',
     sort: params.get('sort') || 'date',
   };
   const update = (changes) => {
@@ -126,6 +127,7 @@ export default function ExpoEvents() {
       if (f.audience && !(e.audience || '').includes(f.audience)) return false;
       if (f.status ? e.team_status !== f.status : e.team_status === 'not_for_us') return false;
       if (f.picker && (f.picker === 'none' ? e.picked_by : e.picked_by !== f.picker)) return false;
+      if (f.fit && !isProvenFit(e)) return false;
       const ff = bestFootfall(e);
       if (ff == null ? !f.unknown : ff < f.minFoot) return false;
       if (needle) {
@@ -134,7 +136,7 @@ export default function ExpoEvents() {
       }
       return true;
     });
-  }, [inWindow, q, f.month, f.city, f.venue, f.audience, f.status, f.picker, f.minFoot, f.unknown]);
+  }, [inWindow, q, f.month, f.city, f.venue, f.audience, f.status, f.picker, f.fit, f.minFoot, f.unknown]);
 
   const inNiche = (e) => !f.niches.length || f.niches.some((n) => e.niches?.includes(n));
   const inSector = (e) => !f.sectors.length || f.sectors.some((x) => e.sectors?.includes(x));
@@ -177,7 +179,7 @@ export default function ExpoEvents() {
     return g;
   }, [shown, f.sort]);
 
-  const activeCount = [f.month, f.city, f.venue, f.audience, f.status, f.picker, params.has('ff'), params.has('unk'), params.has('when')].filter(Boolean).length + f.niches.length + f.sectors.length;
+  const activeCount = [f.month, f.city, f.venue, f.audience, f.status, f.picker, f.fit, params.has('ff'), params.has('unk'), params.has('when')].filter(Boolean).length + f.niches.length + f.sectors.length;
   const filtersOn = activeCount > 0;
   const clearFilters = () => {
     setQ('');
@@ -201,6 +203,12 @@ export default function ExpoEvents() {
     return [...c.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   }, [inWindow]);
   const partnerCount = useMemo(() => base.filter((e) => e.niches?.includes(PARTNER)).length, [base]);
+  const fitCount = useMemo(() => inWindow.filter(isProvenFit).length, [inWindow]);
+  // Niche tick-boxes combine (any of them). "We exhibited" events are in the past, so show all dates.
+  const toggleNiche = (n, on) => {
+    const next = on ? [...new Set([...f.niches, n])] : f.niches.filter((x) => x !== n);
+    update({ niche: next, ...(on && (n === 'We exhibited' || n === 'Paid back') && f.when === 'upcoming' ? { when: 'all' } : {}) });
+  };
   const quickOn = QUICK.find(([, days]) => f.when === 'range' && f.from === today() && f.to === plusDays(days));
   const whenValue = quickOn ? `q${quickOn[1]}` : f.when;
   const pickWhen = (v) => {
@@ -211,7 +219,8 @@ export default function ExpoEvents() {
   // Applied filters, shown as removable chips above the results.
   const applied = [
     q.trim() && { key: 'q', label: `“${q.trim()}”`, clear: () => setQ('') },
-    f.niches.includes(PARTNER) && { key: 'partner', label: 'Partner acquisition', clear: () => set('niche', []) },
+    f.fit && { key: 'fit', label: 'Proven fit', clear: () => set('fit', '') },
+    ...f.niches.map((n) => ({ key: `n:${n}`, label: n, clear: () => toggleNiche(n, false) })),
     f.when !== 'upcoming' && { key: 'when', label: quickOn ? `Next ${quickOn[0]}` : f.when === 'range' ? `${f.from || '…'} → ${f.to || '…'}` : WHEN[f.when], clear: () => update({ when: '', from: '', to: '' }) },
     f.month && { key: 'month', label: monthLabel(`${f.month}-01`), clear: () => set('month', '') },
     f.city && { key: 'city', label: f.city, clear: () => update({ city: '', venue: '' }) },
@@ -260,7 +269,10 @@ export default function ExpoEvents() {
           </div>
 
           <FSection title="Suggested for you">
-            <Opt type="checkbox" on={f.niches.includes(PARTNER)} onChange={(on) => set('niche', on ? [PARTNER] : [])} label="Partner acquisition events" count={partnerCount} />
+            <Opt type="checkbox" on={f.fit} onChange={(on) => set('fit', on ? '1' : '')} label="Proven fit (like our winners)" count={fitCount} hint="Upcoming India events like BVM, Global Maratha and AutoTechnicia: trader and shop-owner crowds, 3+ days, big business turnout or a traders’ body behind it" />
+            <Opt type="checkbox" on={f.niches.includes('We exhibited')} onChange={(on) => toggleNiche('We exhibited', on)} label="We exhibited" hint="Events Vyapar exhibited at, with the share of cost recovered" />
+            <Opt type="checkbox" on={f.niches.includes('Paid back')} onChange={(on) => toggleNiche('Paid back', on)} label="Paid back (100%+ recovered)" />
+            <Opt type="checkbox" on={f.niches.includes(PARTNER)} onChange={(on) => toggleNiche(PARTNER, on)} label="Partner acquisition events" count={partnerCount} />
             <Opt type="checkbox" on={f.status === 'considering'} onChange={(on) => set('status', on ? 'considering' : '')} label="Marked Considering" count={stats.considering} />
             <Opt type="checkbox" on={f.minFoot >= 25000 && !f.unknown} onChange={(on) => update(on ? { ff: '25000', unk: '0' } : { ff: '', unk: '' })} label="Big crowds (25k+ visitors)" />
           </FSection>

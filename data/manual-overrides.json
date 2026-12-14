@@ -1,7 +1,12 @@
 {
  "ti:155665": {
-  "_note": "Dash Expo, Deesa: TradeIndia lists 9 Jan 2026 – 11 Jan 2027 (typo). Correct dates confirmed by the team: 9–11 Jan 2027.",
+  "_note": "Dash Expo, Deesa: TradeIndia lists 9 Jan 2026 \u2013 11 Jan 2027 (typo). Correct dates confirmed by the team: 9\u201311 Jan 2027.",
   "start_date": "2027-01-09",
   "end_date": "2027-01-11"
+ },
+ "ti:156792": {
+  "_note": "AutoTechnicia Hyderabad 2027: organiser site gives 30 Apr \u2013 2 May 2027 (TradeIndia shows one day).",
+  "start_date": "2027-04-30",
+  "end_date": "2027-05-02"
  }
 }

@@ -26,6 +26,11 @@ const ASSOC_RE = /\b(association|federation|confed|faiita|cmda|tait|vcmdwa|fitag
 
 // Niches by file: what makes these events findable in the dashboard's Niche filter.
 function nichesFor(file, r) {
+  if (r.tags) return r.tags;
+  if (file.startsWith('ours-')) {
+    const pct = Number(r.recovered_pct);
+    return ['We exhibited', `Result: ${Math.round(pct)}% recovered`, ...(pct >= 100 ? ['Paid back'] : [])];
+  }
   if (file.startsWith('assoc-')) return ['Mobile, IT & tech', 'Computer dealer associations'];
   const n = [PARTNER];
   if (/it-channel/.test(file)) n.push('Mobile, IT & tech', ...(ASSOC_RE.test(r.organiser || '') ? ['Computer dealer associations'] : []));
@@ -51,11 +56,18 @@ const same = (a, b) =>
 
 // Same spellings as the dashboard (the daily refresh uses these).
 const CITY_ALIAS = { 'new delhi': 'Delhi', bangalore: 'Bengaluru', gurgaon: 'Gurugram', cochin: 'Kochi', mysore: 'Mysuru', baroda: 'Vadodara', trivandrum: 'Thiruvananthapuram', 'zirakpur (chandigarh)': 'Zirakpur' };
-const rows = fs.readdirSync(DIR).filter((f) => /^(assoc|partner)-.*\.json$/.test(f)).sort()
+const rows = fs.readdirSync(DIR).filter((f) => /^(assoc|partner|ours)-.*\.json$/.test(f)).sort()
   .flatMap((f) => JSON.parse(fs.readFileSync(path.join(DIR, f), 'utf8')).map((r) => ({ ...r, city: CITY_ALIAS[String(r.city || '').toLowerCase()] || r.city, _file: f, _niches: nichesFor(f, r) })))
   // roadshows across many cities have no single place to show on the map
   .filter((r) => !/^multiple\b/i.test(r.city || ''));
-const listed = JSON.parse(fs.readFileSync(path.join(DIR, 'events.json'), 'utf8')).filter((e) => e.country === 'India');
+const envAll = Object.fromEntries(fs.readFileSync(path.join(ROOT, 'scripts/.env'), 'utf8').split('\n').map((l) => l.match(/^\s*([A-Z_]+)\s*=\s*(.*)\s*$/)).filter(Boolean).map((m) => [m[1], m[2]]));
+const HA = { apikey: envAll.SUPABASE_SECRET_KEY, Authorization: `Bearer ${envAll.SUPABASE_SECRET_KEY}` };
+const listed = [];
+for (let o = 0; ; o += 1000) {
+  const page = await fetch(`${envAll.SUPABASE_URL}/rest/v1/hub_events?select=dedupe_key,name,city,country,start_date,end_date,niches&limit=1000&offset=${o}`, { headers: HA }).then((r) => r.json());
+  listed.push(...page.filter((e) => !/^(assoc|partner|ours):/.test(e.dedupe_key || '')));
+  if (page.length < 1000) break;
+}
 const venues = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/venues/venues.json'), 'utf8'));
 const tags = fs.existsSync(TAGS) ? JSON.parse(fs.readFileSync(TAGS, 'utf8')) : {};
 
@@ -91,7 +103,7 @@ const unmatched = [];
 for (const r of rows) {
   if (!r.name || !r.city || !r.source_url) continue;
   // Already listed by the daily refresh → tag that row instead of adding a copy.
-  const dup = listed.find((e) => e.start_date && r.start_date && same(e, r));
+  const dup = listed.find((e) => e.start_date && r.start_date && (e.country || 'India') === (r.country || 'India') && same(e, r));
   if (dup) {
     const add = r._niches.filter((n) => !(dup.niches || []).includes(n) && !(tags[dup.dedupe_key] || []).includes(n));
     if (add.length) tagged.push({ key: dup.dedupe_key, name: dup.name, add });
@@ -106,14 +118,14 @@ for (const r of rows) {
   }
   // The researcher saw it in the dashboard under another name, and it has no dates to match on.
   if (r.in_dashboard && !r.start_date) { unmatched.push(r.name); continue; }
-  const prefix = r._file.startsWith('assoc-') ? 'assoc' : 'partner';
+  const prefix = r._file.startsWith('assoc-') ? 'assoc' : r._file.startsWith('ours-') ? 'ours' : 'partner';
   const key = `${prefix}:${norm(r.name).replace(/ /g, '-')}|${norm(r.city)}|${(r.start_date || r.month_hint || '').slice(0, 7)}`;
   const venue = r.venue_name && venues.find((v) => norm(v.city) === norm(r.city) && [v.name, ...(v.aliases || [])].some((n) => overlap(n, r.venue_name) >= 0.6));
   const pt = venue?.latitude != null ? { lat: venue.latitude, lng: venue.longitude } : await cityPoint(r.city, r.state);
   const audience = /^(B2B|B2C|B2B \+ B2C)$/.test(r.audience || '') ? r.audience : 'B2B';
   const phone = /\d{8,}/.test(String(r.organiser_contact || r.organiser_phone || '').replace(/\D/g, '')) ? r.organiser_contact || r.organiser_phone : null;
   out.push({
-    name: r.name, description: describe(r).filter(Boolean).join(' ') || null, country: 'India', city: r.city, state: r.state || null,
+    name: r.name, description: [r.note, ...describe(r)].filter(Boolean).join(' ') || null, country: r.country || 'India', city: r.city, state: r.state || null,
     venue_name: venue?.name || r.venue_name || null, venue_address: r.venue_address || venue?.address || null,
     latitude: pt?.lat ?? null, longitude: pt?.lng ?? null, start_date: r.start_date || null, end_date: r.end_date || null, cycle: null,
     niches: r._niches,

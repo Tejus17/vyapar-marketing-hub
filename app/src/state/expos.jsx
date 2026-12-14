@@ -235,3 +235,22 @@ function withSectors(e) {
   const sectors = scored.filter((x) => x.score >= 2).sort((a, b) => b.score - a.score).slice(0, 3).map((x) => x.name);
   return { ...e, sectors };
 }
+
+// PROVEN-FIT-START
+// "Proven fit": upcoming India events that look like our 2026 winners (BVM, Global Maratha,
+// AutoTechnicia) — visitors who already own a trading business, a big business crowd or a
+// traders'/community body behind it, 3+ days. Hand-tagged events ("Proven fit" niche) always count.
+const FIT_TRADE = /\b(trad(e|ers?|ing)|vyapa+r\w*|vyapari|dealers?|distribut\w*|wholesal\w*|retail\w*|kirana|fmcg|grocery|aftermarket|auto ?parts|spare|garages?|automechanika|autotechnicia|tyres?|hardware|sanitary|plumbing|electricals?|mobiles?|accessor\w*|mithai|namkeen|sweets|bakery|stationery|gifts?|toys?|textiles?|garments?|apparel|footwear|jewel\w*|furniture|msme|udyog\w*|udyojak|business expo|mahotsav|bazaar|mela|shopping)\b/i;
+const FIT_BODY = /\b(associations?|cait|sangh|samaj|udyojak|merchants|vyapari|mandal|confederation|traders)\b/i;
+const FIT_NOT = /\b(engineer\w*|students?|universit\w*|education|admissions?|farmers?|krishi|agri\w*|architect\w*|franchise|investors?|conference|summit|congress|seminar|forum|awards?|medical|pharma\w*|dental|healthcare|startup\w*|art|music|concert|film|marathon|wedding|bridal|machine\w*|machinery|industrial|manufactur\w*|automation|chemicals?|plastics?|packaging|printing|steel|pipes?|oil|gas|solar|energy|defen[cs]e|aero\w*|mining|electronics? ?(design|engineering)|semicon\w*|virtual|battery|batteries|stone\w*|amusement|fasteners?|elecrama|mandapam)\b/i;
+export function isProvenFit(e) {
+  if (e.niches?.includes('Proven fit')) return true;
+  if (e.country !== 'India' || !e.start_date || !e.end_date) return false;
+  const days = (Date.parse(e.end_date) - Date.parse(e.start_date)) / 864e5 + 1;
+  if (days < 3 || days > 20) return false;
+  const text = `${e.name} ${(e.industries || []).join(' ')}`;
+  if (!FIT_TRADE.test(text) || FIT_NOT.test(e.name)) return false;
+  const ff = e.team_footfall ?? e.footfall;
+  return ff >= 15000 || FIT_BODY.test(`${e.organiser || ''} ${e.name}`);
+}
+// PROVEN-FIT-END

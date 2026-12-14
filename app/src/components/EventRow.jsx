@@ -1,6 +1,6 @@
 import { MapPin, Users, Building2 } from 'lucide-react';
 import { dateRange, dayBadge, daysUntil, compact } from '../lib/format';
-import { statusMeta, bestFootfall, EVENT_STATUSES, useExpos, sectorShort, TEAM } from '../state/expos';
+import { statusMeta, bestFootfall, EVENT_STATUSES, useExpos, sectorShort, TEAM, isProvenFit } from '../state/expos';
 import { useExpoDrawers } from '../state/drawer';
 
 export function FootfallPill({ e, long = false }) {
@@ -84,6 +84,12 @@ export default function EventRow({ e }) {
           <span className="soft"> · {dateRange(e.start_date, e.end_date)}</span>
         </div>
         <div className="tags" style={{ marginTop: 7 }}>
+          {e.niches?.includes('We exhibited') && (
+            <span className={`tag ${e.niches.includes('Paid back') ? 'tag-green' : 'tag-muted'}`} title="Share of our cost (excl. GST) this event brought back in revenue">
+              We exhibited · {(e.niches.find((n) => n.startsWith('Result: ')) || '').replace('Result: ', '')}
+            </span>
+          )}
+          {isProvenFit(e) && <span className="tag tag-amber" title="Looks like our winners: trader crowd, 3+ days, big business turnout or a traders’ body">Proven fit</span>}
           {e.niches?.includes('Partner acquisition') && <span className="tag tag-blue">Partner acquisition</span>}
           {(e.sectors || []).slice(0, 3).map((n) => (
             <span key={n} className="tag" title={n}>{sectorShort(n)}</span>
