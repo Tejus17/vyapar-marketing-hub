@@ -243,8 +243,13 @@ function withSectors(e) {
 const FIT_TRADE = /\b(trad(e|ers?|ing)|vyapa+r\w*|vyapari|dealers?|distribut\w*|wholesal\w*|retail\w*|kirana|fmcg|grocery|aftermarket|auto ?parts|spare|garages?|automechanika|autotechnicia|tyres?|hardware|sanitary|plumbing|electricals?|mobiles?|accessor\w*|mithai|namkeen|sweets|bakery|stationery|gifts?|toys?|textiles?|garments?|apparel|footwear|jewel\w*|furniture|msme|udyog\w*|udyojak|business expo|mahotsav|bazaar|mela|shopping)\b/i;
 const FIT_BODY = /\b(associations?|cait|sangh|samaj|udyojak|merchants|vyapari|mandal|confederation|traders)\b/i;
 const FIT_NOT = /\b(engineer\w*|students?|universit\w*|education|admissions?|farmers?|krishi|agri\w*|architect\w*|franchise|investors?|conference|summit|congress|seminar|forum|awards?|medical|pharma\w*|dental|healthcare|startup\w*|art|music|concert|film|marathon|wedding|bridal|machine\w*|machinery|industrial|manufactur\w*|automation|chemicals?|plastics?|packaging|printing|steel|pipes?|oil|gas|solar|energy|defen[cs]e|aero\w*|mining|electronics? ?(design|engineering)|semicon\w*|virtual|battery|batteries|stone\w*|amusement|fasteners?|elecrama|mandapam)\b/i;
+// Series we exhibited at in 2026 that didn't pay back: never "Proven fit".
+const FIT_WEAK_SERIES = /\b(krishithon|intext|efy|cei|frex|fro ?expo|franchise|pap expo|sign (and|&) graphic|bharat food)\b/i;
 export function isProvenFit(e) {
+  const today = new Date().toISOString().slice(0, 10);
+  if ((e.end_date || e.start_date || '') < today) return false; // upcoming only
   if (e.niches?.includes('Proven fit')) return true;
+  if (FIT_WEAK_SERIES.test(e.name)) return false;
   if (e.country !== 'India' || !e.start_date || !e.end_date) return false;
   const days = (Date.parse(e.end_date) - Date.parse(e.start_date)) / 864e5 + 1;
   if (days < 3 || days > 20) return false;
