@@ -145,5 +145,26 @@
   "organiser_phone": "+91 93775 53927",
   "source_name": "DeshGujarat",
   "source_url": "https://deshgujarat.com/2025/01/02/acma-computer-tech-expo-kicks-off-in-ahmedabad/"
+ },
+ {
+  "name": "ACMA Tech Expo 2.0 (2027)",
+  "association": "Ahmedabad Computer Merchants Association (ACMA)",
+  "city": "Ahmedabad",
+  "state": "Gujarat",
+  "venue_name": "GMDC Exhibition Centre",
+  "venue_address": null,
+  "start_date": "2027-02-04",
+  "end_date": "2027-02-06",
+  "month_hint": null,
+  "kind": "Expo",
+  "audience": "B2B",
+  "description": "Second edition of ACMA's tech expo (1.0 was Jan 2025), 10:30am–6:30pm. The site header says 4–6 February 2027 (Thursday–Saturday), but its programme schedule says \"Thursday, 4th January 2027\"; February matches the weekdays — confirm with ACMA.",
+  "footfall": null,
+  "footfall_text": "Target audience listed by organiser: \"500+ CIOs\", \"2,000+ Large Format Buyers & Corporate\", \"1,000+ IT & Hardware Dealers from Gujarat\", \"250+ System Integrators\" (organiser claim)",
+  "exhibitors": null,
+  "website": "https://acmatechexpo.in/",
+  "organiser_phone": "+91 93775 53927",
+  "source_name": "ACMA Tech Expo website",
+  "source_url": "https://acmatechexpo.in/"
  }
 ]

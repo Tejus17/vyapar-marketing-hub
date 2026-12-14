@@ -320,5 +320,28 @@
   "in_dashboard": false,
   "source_name": "Bharatiya Vyapar Mahotsav (official site)",
   "source_url": "https://www.bharatiyavyaparmahotsav.com/"
+ },
+ {
+  "name": "Bharatiya Vyapaar Mahotsav 2027 (Edition 2.0)",
+  "organiser": "ITPO and Confederation of All India Traders (CAIT)",
+  "city": "New Delhi",
+  "state": "Delhi",
+  "venue_name": "Bharat Mandapam, Pragati Maidan",
+  "start_date": "2027-04-15",
+  "end_date": "2027-04-18",
+  "month_hint": null,
+  "kind": "Expo",
+  "partner_type": "Non-TP",
+  "audience": "Traders, MSMEs, manufacturers, start-ups and women entrepreneurs as B2B delegates and visitors",
+  "footfall": null,
+  "footfall_text": "Previous edition: \"2 lakh+ delegates and visitors\", 650+ exhibitors from 25+ states/UTs (organiser claim)",
+  "exhibitors": null,
+  "exhibit_options": "Raw space ₹14,000/sq m; shell scheme ₹16,000/sq m (₹12,600 / ₹14,400 for previous BVM exhibitors); Naari Vandan pod 6 sq m ₹42,000; startup pod 4 sq m ₹50,000; all + 18% GST. Delegate pass ₹5,000 (free until 31 Dec). Site partly unfinished.",
+  "why_fit": "Largest gathering of CAIT's trader network; mostly end-users, but reaches many small-business entrepreneurs at once",
+  "website": "https://www.bharatiyavyaparmahotsav.com/",
+  "organiser_contact": null,
+  "in_dashboard": false,
+  "source_name": "Bharatiya Vyapar Mahotsav (official site)",
+  "source_url": "https://www.bharatiyavyaparmahotsav.com/"
  }
 ]
