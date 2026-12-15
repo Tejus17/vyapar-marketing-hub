@@ -9,6 +9,10 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+      <script>
+      // Apply the saved theme before the page draws, so there's no white flash in dark mode.
+      try { if (localStorage.getItem('vh_theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

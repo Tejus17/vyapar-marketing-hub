@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Link, useLocation } from 'react-router-dom';
-import { CalendarDays, KanbanSquare, Building2, Store, ChevronDown, LayoutDashboard, MapPinned, List, Star, Plus } from 'lucide-react';
+import { CalendarDays, KanbanSquare, Building2, Store, ChevronDown, LayoutDashboard, MapPinned, List, Star, Plus, Moon, Sun } from 'lucide-react';
 import { VyaparLogo } from './Logo';
 
 const VENDOR_LINKS = [
@@ -12,6 +12,20 @@ const VENDOR_LINKS = [
 const VENDOR_PATHS = ['/vendors', '/near', '/starred', '/add', '/edit'];
 
 export const sectionFor = (pathname) => (VENDOR_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`)) ? 'vendors' : 'expos');
+
+/** Light / dark switch; the choice is remembered on this device. */
+function ThemeToggle() {
+  const [dark, setDark] = useState(() => document.documentElement.dataset.theme === 'dark');
+  useEffect(() => {
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    try { localStorage.setItem('vh_theme', dark ? 'dark' : 'light'); } catch { /* private mode */ }
+  }, [dark]);
+  return (
+    <button className="theme-toggle" onClick={() => setDark((d) => !d)} aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'} title={dark ? 'Light mode' : 'Dark mode'}>
+      {dark ? <Sun /> : <Moon />}
+    </button>
+  );
+}
 
 function VendorsMenu({ active }) {
   const [open, setOpen] = useState(false);
@@ -68,9 +82,12 @@ export default function Header() {
             <span className="navsep" />
             <VendorsMenu active={inVendors} />
           </nav>
+          <div className="header-actions">
+            <ThemeToggle />
           <Link to={inVendors ? '/add' : '/expos/add'} className="btn btn-primary btn-sm header-cta">
             <Plus /> {inVendors ? 'Add vendor' : 'Add event'}
           </Link>
+          </div>
         </div>
       </header>
     </>
