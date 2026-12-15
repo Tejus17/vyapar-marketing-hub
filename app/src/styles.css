@@ -839,3 +839,17 @@ body { background: var(--bg); }
 .theme-toggle svg { width: 16px; height: 16px; }
 .header-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; flex-shrink: 0; }
 .header-actions .header-cta { margin-left: 0; }
+
+/* Theme switch animations */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-new(root) { z-index: 9999; }
+.theme-fade, .theme-fade *, .theme-fade *::before, .theme-fade *::after {
+  transition: background-color .4s ease, border-color .4s ease, color .4s ease, fill .4s ease !important;
+}
+.theme-icon { display: grid; place-items: center; animation: theme-spin .5s cubic-bezier(.34, 1.56, .64, 1); }
+@keyframes theme-spin { from { transform: rotate(-120deg) scale(.4); opacity: 0; } to { transform: rotate(0) scale(1); opacity: 1; } }
+.theme-toggle { transition: transform .15s ease, background-color .3s ease, border-color .3s ease; }
+.theme-toggle:hover { transform: scale(1.06); }
+.theme-toggle:active { transform: scale(.94); }
+.theme-toggle.is-dark { color: #fdc414; }
+@media (prefers-reduced-motion: reduce) { .theme-icon { animation: none; } .theme-toggle { transition: none; } }

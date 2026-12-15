@@ -13,16 +13,44 @@ const VENDOR_PATHS = ['/vendors', '/near', '/starred', '/add', '/edit'];
 
 export const sectionFor = (pathname) => (VENDOR_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`)) ? 'vendors' : 'expos');
 
-/** Light / dark switch; the choice is remembered on this device. */
+/**
+ * Light / dark switch; the choice is remembered on this device.
+ * Where the browser supports it the new theme spreads out in a circle from the button;
+ * elsewhere the colours fade. People who ask for reduced motion get an instant switch.
+ */
 function ThemeToggle() {
   const [dark, setDark] = useState(() => document.documentElement.dataset.theme === 'dark');
-  useEffect(() => {
-    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-    try { localStorage.setItem('vh_theme', dark ? 'dark' : 'light'); } catch { /* private mode */ }
-  }, [dark]);
+  const apply = (next) => {
+    document.documentElement.dataset.theme = next ? 'dark' : 'light';
+    try { localStorage.setItem('vh_theme', next ? 'dark' : 'light'); } catch { /* private mode */ }
+    setDark(next);
+  };
+  const toggle = (ev) => {
+    const next = !dark;
+    const root = document.documentElement;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return apply(next);
+    if (document.startViewTransition) {
+      const r = ev.currentTarget.getBoundingClientRect();
+      const x = r.left + r.width / 2;
+      const y = r.top + r.height / 2;
+      const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+      const t = document.startViewTransition(() => apply(next));
+      t.ready.then(() => {
+        root.animate(
+          { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+          { duration: 550, easing: 'cubic-bezier(.4, 0, .2, 1)', pseudoElement: '::view-transition-new(root)' }
+        );
+      });
+      return undefined;
+    }
+    root.classList.add('theme-fade');
+    apply(next);
+    setTimeout(() => root.classList.remove('theme-fade'), 450);
+    return undefined;
+  };
   return (
-    <button className="theme-toggle" onClick={() => setDark((d) => !d)} aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'} title={dark ? 'Light mode' : 'Dark mode'}>
-      {dark ? <Sun /> : <Moon />}
+    <button className={`theme-toggle ${dark ? 'is-dark' : ''}`} onClick={toggle} aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'} title={dark ? 'Light mode' : 'Dark mode'}>
+      <span className="theme-icon" key={dark ? 'sun' : 'moon'}>{dark ? <Sun /> : <Moon />}</span>
     </button>
   );
 }
